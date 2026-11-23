@@ -15,7 +15,7 @@ import {initSearching} from "./components/searching.js"
 
 
 // Исходные данные используемые в render()
-const {data, ...indexes} = initData(sourceData);
+
 
 /**
  * Сбор и обработка полей из таблицы
@@ -36,21 +36,32 @@ function collectState() {
  * Перерисовка состояния таблицы при любых изменениях
  * @param {HTMLButtonElement?} action
  */
-function render(action) {
+async function render(action) {
        let state = collectState(); // состояние полей из таблицы
-    let result = [...data]; // копируем для последующего изменения
+    let query = {}; // копируем для последующего изменения
     // @todo: использование
-    result = applyFiltering(result, state, action);
+    /*result = applyFiltering(result, state, action);
     result = applySearching(result, state, action);
 
     // 3. Сортировка
     result = applySorting(result, state, action);
-    result = applyPagination(result, state, action);
+    result = applyPagination(result, state, action);*/
+    query = applyFiltering(query, state, action); // result заменяем на query
+    query = applySearching(query, state, action);
+    query = applySorting(query, state, action);
+    query = applyPagination(query, state, action); // обновляем query
+    
+    
+const { total, items } = await api.getRecords(query);
+updatePagination(total, {
+    page: query.page || 1,
+    limit: query.limit || 10
+});
+sampleTable.render(items);
 
-    sampleTable.render(result)
 
 }
-
+const api = initData(sourceData);
 const sampleTable = initTable({
     tableTemplate: 'table',
     rowTemplate: 'row',
@@ -60,9 +71,8 @@ const sampleTable = initTable({
 
 // @todo: инициализация
 
-const applyPagination = initPagination(
+const {applyPagination, updatePagination} = initPagination(
     {
-        // Нам нужно достать конкретные элементы из пагинации
         pages: sampleTable.pagination.elements.pages,
         fromRow: sampleTable.pagination.elements.fromRow,
         toRow: sampleTable.pagination.elements.toRow,
@@ -83,13 +93,17 @@ const applySorting = initSorting([        // Нам нужно передать 
     sampleTable.header.elements.sortByDate,
     sampleTable.header.elements.sortByTotal
 ]);
-const applyFiltering = initFiltering(sampleTable.filter.elements, {    // передаём элементы фильтра
-    searchBySeller: indexes.sellers                                    // для элемента с именем searchBySeller устанавливаем массив продавцов
-});
+const {applyFiltering, updateIndexes} = initFiltering(sampleTable.filter.elements);
 
 const applySearching = initSearching('search');
 
 const appRoot = document.querySelector('#app');
 appRoot.appendChild(sampleTable.container);
+async function init() {
+    const indexes = await api.getIndexes();
 
-render(); 
+    updateIndexes(sampleTable.filter.elements, {
+        searchBySeller: indexes.sellers
+    });
+}
+init().then(render);

@@ -1,46 +1,43 @@
-import { createComparison, defaultRules } from "../lib/compare.js";
+export function initFiltering(elements) {
+    const updateIndexes = (elements, indexes) => {
+        Object.keys(indexes).forEach((elementName) => {
+            elements[elementName].append(...Object.values(indexes[elementName]).map(name => {
+                const el = document.createElement('option');
+                el.textContent = name;
+                el.value = name;
+                return el;
+            }));
+        });
+    };
 
-// @todo: #4.3 — настроить компаратор
-const compare = createComparison(defaultRules);
-export function initFiltering(elements, indexes) {
-  // @todo: #4.1 — заполнить выпадающие списки опциями
-  Object.keys(indexes) // Получаем ключи из объекта
-    .forEach((elementName) => {
-      // Перебираем по именам
-      elements[elementName].append(
-        // в каждый элемент добавляем опции
-        ...Object.values(indexes[elementName]) // формируем массив имён, значений опций
-          .map((name) => {
-            // используйте name как значение и текстовое содержимое
-            const option = document.createElement("option");
-            option.value = name;
-            option.textContent = name;
-            return option;
-            // @todo: создать и вернуть тег опции
-          }),
-      );
-    });
-  return (data, state, action) => {
-    // @todo: #4.2 — обработать очистку поля
-    if (action && action.name === "clear") {
-      const parent = action.parentElement;
-      if (parent) {
-        const inputFind = parent.querySelector("input");
-        if (inputFind) {
-          inputFind.value = "";
+    const applyFiltering = (query, state, action) => {
+        const cleanQuery = Object.assign({}, query);
 
-          const fieldName = action.dataset.field;
-          if (fieldName) {
-            state[fieldName] = "";
-          }
+        // Удаляем старые параметры фильтра
+        Object.keys(cleanQuery).forEach(k => {
+            if (k.startsWith('filter[')) delete cleanQuery[k];
+        });
+
+        // Обработка сброса
+        if (action && action.name === 'reset') {
+            Object.values(elements).forEach(el => {
+                if (el && ['INPUT', 'SELECT'].includes(el.tagName)) el.value = '';
+            });
+            return cleanQuery;
         }
-      }
-    }
-    // @todo: #4.5 — отфильтровать данные используя компаратор
-        return data.filter((row) => compare(row, {
-      ...state,
-      total: [state.totalFrom, state.totalTo],
-    }));
 
-  };
+        // Сбор новых фильтров
+        Object.values(elements).forEach(el => {
+            if (el && ['INPUT', 'SELECT'].includes(el.tagName) && el.value) {
+                cleanQuery[`filter[${el.name}]`] = el.value;
+            }
+        });
+
+        return cleanQuery;
+    };
+
+    return {
+        updateIndexes,
+        applyFiltering
+    };
 }
