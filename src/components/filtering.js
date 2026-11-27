@@ -30,8 +30,7 @@ export function initFiltering(elements) {
             state[fieldName] = '';
         }
 
-        // Возвращаем очищенный запрос — без добавления новых фильтров
-        return cleanQuery;
+        
     }
 
         // Обработка сброса
