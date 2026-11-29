@@ -21,7 +21,7 @@ export function initFiltering(elements) {
 
         if (action && action.name === 'clear') {
         const fieldName = action.dataset.field; // имя поля, которое нужно очистить
-        const elementToClear = elements[fieldName]; // находим соответствующий элемент
+        const elementToClear = action.form.elements[fieldName]; // находим соответствующий элемент
 
         if (elementToClear && ['INPUT', 'SELECT'].includes(elementToClear.tagName)) {
             // Очищаем значение в DOM‑элементе
